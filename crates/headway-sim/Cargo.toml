@@ -1,0 +1,9 @@
+[package]
+name = "headway-sim"
+description = "The Headway railway simulation: network, timetable, trains and delays. No engine, no graphics."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
