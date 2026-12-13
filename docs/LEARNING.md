@@ -106,6 +106,29 @@ Rust ideas: `BTreeMap` (a sorted map), `entry(...).or_insert(...)`,
 - `chart.rs` draws the time-distance graph by pausing the simulation at
   each row with `run_until` and asking where every train is.
 
+## 9. The game window: `crates/headway-app`
+
+Read `lib.rs` first: it splits the app into three Bevy plugins.
+
+- `clock.rs` and `game.rs` are plain Rust with a `#[derive(Resource)]` on
+  top. Resources are Bevy's global singletons; systems ask for them with
+  `Res<T>` (read) or `ResMut<T>` (write).
+- `map_layout.rs` and `graph.rs` hold all the maths as plain functions.
+  The Bevy and egui code calls them, and the tests call them too.
+- `map.rs` is the Bevy side. `spawn_stations` runs once at `Startup`;
+  `draw_track`, `sync_trains` and `fit_camera` run every frame in `Update`.
+  `sync_trains` is a common Bevy pattern: compare what the entities show
+  with what the data says, then spawn, update or despawn to match.
+- `ui.rs` is the egui side. egui is *immediate mode*: the whole interface
+  is described again every frame, so there is no widget state to keep in
+  sync with the game.
+
+Rust and Bevy ideas: systems are ordinary functions whose parameters say
+what they need (`Query`, `Res`, `Commands`), `Single<...>` for exactly one
+matching entity, `children![...]` to spawn an entity with children, and
+explicit `use` lines to settle a name clash between two `*` imports (both
+Bevy and `headway_sim` have a `Time`).
+
 ## Tests worth reading
 
 `crates/headway-sim/tests/day.rs` checks behaviour of a whole day:
@@ -116,6 +139,10 @@ Rust ideas: `BTreeMap` (a sorted map), `entry(...).or_insert(...)`,
 - the same seed gives exactly the same day;
 - two trains facing each other on single track gridlock, and the checker
   warns about it first.
+
+`crates/headway-app/tests/headless.rs` builds a real Bevy `App` with
+`MinimalPlugins` (no window) and steps it frame by frame with a fake clock,
+to check that speed, pause and the end of the day work.
 
 ## Exercises
 

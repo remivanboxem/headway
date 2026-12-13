@@ -1,6 +1,6 @@
 //! Ready-made networks to play with until world generation exists.
 
-use crate::network::{Network, Track};
+use crate::network::{Network, Point, Track};
 use crate::rules::OperatingRules;
 use crate::time::{Duration, Time};
 use crate::timetable::{Pattern, Timetable};
@@ -33,12 +33,13 @@ pub struct Scenario {
 /// knob for trading speed against reliability.
 pub fn valley(margin_percent: u32, rules: &OperatingRules) -> Scenario {
     let mut net = Network::new();
-    let port_ellis = net.add_station("Port Ellis", "PEL", 3);
-    let millbrook = net.add_station("Millbrook", "MIL", 2);
-    let ashford = net.add_station("Ashford Junction", "ASH", 3);
-    let hillcrest = net.add_station("Hillcrest", "HIL", 2);
-    let kestrel = net.add_station("Kestrel Bay", "KES", 2);
-    let thornby = net.add_station("Thornby", "THO", 1);
+    // Positions are in kilometres, roughly matching the running times.
+    let port_ellis = net.add_station_at("Port Ellis", "PEL", 3, Point::new(0.0, 0.0));
+    let millbrook = net.add_station_at("Millbrook", "MIL", 2, Point::new(8.0, 1.5));
+    let ashford = net.add_station_at("Ashford Junction", "ASH", 3, Point::new(15.0, 0.5));
+    let hillcrest = net.add_station_at("Hillcrest", "HIL", 2, Point::new(21.0, 5.0));
+    let kestrel = net.add_station_at("Kestrel Bay", "KES", 2, Point::new(28.0, 3.5));
+    let thornby = net.add_station_at("Thornby", "THO", 1, Point::new(22.0, -5.0));
 
     net.add_section(port_ellis, millbrook, Track::Double, Duration::mins(6));
     net.add_section(millbrook, ashford, Track::Double, Duration::min_sec(5, 30));

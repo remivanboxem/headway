@@ -154,6 +154,8 @@ struct Train {
     held: Option<HoldReason>,
     /// Incident still to happen at the current stop, if any.
     pending: Option<IncidentId>,
+    /// Lateness at the last departure or arrival, in seconds.
+    last_late_secs: i64,
 }
 
 pub struct Simulation {
@@ -191,6 +193,7 @@ impl Simulation {
                 cause: None,
                 held: None,
                 pending: None,
+                last_late_secs: 0,
             })
             .collect();
 
@@ -460,6 +463,7 @@ impl Simulation {
 
         let train = &mut self.trains[id.0];
         train.held = None;
+        train.last_late_secs = late_secs;
         // Trains run to time: an early train eases off and arrives on time.
         train.state = State::Running {
             section,
@@ -485,6 +489,7 @@ impl Simulation {
         let late_secs = self.now.seconds_after(stop.arrive);
         let train = &mut self.trains[id.0];
         train.held = None;
+        train.last_late_secs = late_secs;
         train.stop_index += 1;
         if late_secs < LATE_THRESHOLD_SECS {
             train.cause = None;
@@ -521,6 +526,9 @@ impl Simulation {
             let train = &mut self.trains[id.0];
             train.run_index += 1;
             train.stop_index = 0;
+            // A new run starts with a clean slate; if the turnaround runs
+            // late, `lateness` will notice.
+            train.last_late_secs = 0;
             train.pending = pending;
             train.state = State::AtStation {
                 station,
@@ -650,8 +658,11 @@ impl Simulation {
         }
     }
 
+    /// How late a train is right now: what it was at its last stop, or
+    /// more if it is already overdue at the next one.
     fn lateness(&self, t: &Train) -> i64 {
-        self.now.seconds_after(self.next_due(t)).max(0)
+        let overdue = self.now.seconds_after(self.next_due(t));
+        overdue.max(t.last_late_secs).max(0)
     }
 
     fn incident_at(&self, run: RunId, stop: usize) -> Option<IncidentId> {

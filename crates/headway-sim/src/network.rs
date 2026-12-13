@@ -22,6 +22,27 @@ pub struct SectionId(pub usize);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct LineId(pub usize);
 
+/// A place on the map, in kilometres. `x` grows east, `y` grows north.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Point {
+    pub x: f32,
+    pub y: f32,
+}
+
+impl Point {
+    pub const fn new(x: f32, y: f32) -> Point {
+        Point { x, y }
+    }
+
+    /// The point a fraction `t` of the way from `self` to `other`.
+    pub fn lerp(self, other: Point, t: f32) -> Point {
+        Point {
+            x: self.x + (other.x - self.x) * t,
+            y: self.y + (other.y - self.y) * t,
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Station {
     pub name: String,
@@ -29,6 +50,8 @@ pub struct Station {
     pub code: String,
     /// How many trains can stand here at once.
     pub platforms: u8,
+    /// Where the station is on the map.
+    pub position: Point,
 }
 
 /// How many tracks a section has.
@@ -121,11 +144,25 @@ impl Network {
         Network::default()
     }
 
+    /// Adds a station at the map origin. Handy for tests where the map
+    /// does not matter.
     pub fn add_station(&mut self, name: &str, code: &str, platforms: u8) -> StationId {
+        self.add_station_at(name, code, platforms, Point::default())
+    }
+
+    /// Adds a station at a position on the map.
+    pub fn add_station_at(
+        &mut self,
+        name: &str,
+        code: &str,
+        platforms: u8,
+        position: Point,
+    ) -> StationId {
         self.stations.push(Station {
             name: name.to_string(),
             code: code.to_string(),
             platforms,
+            position,
         });
         StationId(self.stations.len() - 1)
     }
@@ -209,6 +246,22 @@ impl Network {
         self.sections()
             .find(|(_, s)| (s.a == x && s.b == y) || (s.a == y && s.b == x))
             .map(|(id, _)| id)
+    }
+
+    /// How far along `line` each of its stations is, measured in fastest
+    /// running time from the first station. Time-distance graphs use this
+    /// as their distance axis.
+    pub fn line_offsets(&self, line: LineId) -> Vec<(StationId, Duration)> {
+        let stations = &self.line(line).stations;
+        let mut offsets = vec![(stations[0], Duration::ZERO)];
+        for pair in stations.windows(2) {
+            let section = self
+                .section_between(pair[0], pair[1])
+                .expect("lines have track");
+            let so_far = offsets.last().expect("starts with one entry").1;
+            offsets.push((pair[1], so_far + self.section(section).run_time));
+        }
+        offsets
     }
 
     pub fn line_by_name(&self, name: &str) -> Option<LineId> {

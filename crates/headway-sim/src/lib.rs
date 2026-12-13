@@ -51,7 +51,7 @@ pub mod prelude {
         Incident, IncidentId, IncidentKind, IncidentSettings, roll_incidents,
     };
     pub use crate::network::{
-        Line, LineId, Network, Section, SectionId, Station, StationId, Track,
+        Line, LineId, Network, Point, Section, SectionId, Station, StationId, Track,
     };
     pub use crate::report::DayReport;
     pub use crate::rules::OperatingRules;

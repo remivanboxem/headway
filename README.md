@@ -3,13 +3,39 @@
 A game where you run the railway, not the train. You plan lines, write the
 timetable, schedule works and keep the network running when things go wrong.
 
-This repository holds the first milestone: the **simulation core** and a
-**terminal program** that runs one day on a small sample network, so we can
-see a timetable meet reality and watch delays spread from train to train.
+This repository holds the first milestones: the **simulation core**, a
+**terminal program** that runs one day on a small sample network, and a
+**game window** that shows the same day live on a map and a time-distance
+graph.
 
-## Run it
+![The game window at 09:30 on seed 1: two late trains in red on the single track, and the time-distance graph below](docs/screenshot.png)
 
-You need Rust 1.88 or newer ([rustup.rs](https://rustup.rs)).
+## Play it
+
+You need a recent stable Rust (1.97.1 or newer, [rustup.rs](https://rustup.rs)).
+
+```sh
+cargo run --release -p headway-app
+```
+
+The first build compiles Bevy and takes a few minutes; later builds are quick.
+On Linux you may need the windowing headers first, for example
+`sudo apt install libwayland-dev libxkbcommon-dev` on Debian or Ubuntu.
+
+In the window:
+
+- **Top bar:** the clock, Play/Pause, and speeds from real time up to
+  20 simulated minutes per second. Seed, margin and incident rate apply
+  when you press **New day**.
+- **Map:** stations, single and double track, and a dot per train:
+  green on time, amber 1 to 3 minutes late, red 3 minutes or more.
+- **Right panel:** punctuality so far, and the latest trouble: incidents,
+  trains waiting for track or platforms, and late arrivals.
+- **Bottom panel:** the time-distance graph for the Coast line or the
+  Thornby branch, from an hour ago to half an hour ahead. Grey is the
+  timetable, colour is what actually happened, the blue line is now.
+
+## Run it in the terminal
 
 ```sh
 cargo run --release                         # one day, seed 1
@@ -65,13 +91,26 @@ the double track to Ashford Junction. Four physical trains work the whole day.
 crates/
   headway-sim/   the simulation: plain Rust, no engine, no dependencies
   headway-cli/   the terminal program (binary name: headway)
+  headway-app/   the game window: Bevy map and egui panels (binary name: headway-game)
 docs/
   LEARNING.md    a guided tour of the code for Rust learners
 ```
 
-The simulation crate knows nothing about screens. The plan is for Bevy (map)
-and egui (panels and the time-distance graph) to drive the same crate later,
-with a WebAssembly build for playtests.
+The simulation crate knows nothing about screens. The terminal program and
+the game window both drive the same crate. A WebAssembly build for browser
+playtests is the next step.
+
+## Tests
+
+`cargo test` runs everything, with no window needed:
+
+- `headway-sim`: unit tests per module, plus whole-day tests in `tests/day.rs`.
+- `headway-app`: the maths behind the map and graph (`map_layout.rs`,
+  `graph.rs`, `clock.rs`), and `tests/headless.rs`, which runs the game's
+  simulation inside a real Bevy app without a window.
+
+To check the look, `cargo run -p headway-app -- --screenshot shot.png` jumps
+to 09:30, saves the window and quits.
 
 ## How the simulation works, briefly
 
