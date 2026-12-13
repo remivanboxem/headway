@@ -1,9 +1,14 @@
 [workspace]
 resolver = "3"
-members = ["crates/headway-sim", "crates/headway-cli"]
+members = ["crates/headway-sim", "crates/headway-cli", "crates/headway-app"]
 
 [workspace.package]
 edition = "2024"
 version = "0.1.0"
 license = "MIT OR Apache-2.0"
 rust-version = "1.88"
+
+# Bevy is slow in debug builds. Optimise dependencies even in dev builds,
+# but keep our own code quick to compile.
+[profile.dev.package."*"]
+opt-level = 2

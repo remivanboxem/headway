@@ -160,3 +160,25 @@ fn head_on_trains_on_single_track_gridlock() {
     let report = DayReport::from_simulation(&sim);
     assert_eq!(report.gridlock.as_ref().map(Vec::len), Some(2));
 }
+
+#[test]
+fn a_late_train_shows_as_late_while_running() {
+    let rules = OperatingRules::default();
+    let timetable = scenario::valley(0, &rules).timetable;
+    let c105 = timetable.run_by_name("C105").unwrap();
+    let late_start = Incident {
+        run: c105,
+        stop: 0,
+        kind: IncidentKind::LateCrew,
+        extra: Duration::mins(5),
+    };
+
+    let s = scenario::valley(0, &rules);
+    let mut sim = Simulation::new(s.network, s.timetable, rules, vec![late_start]);
+    // C105 is timetabled to leave Port Ellis at 08:00; two minutes after its
+    // late departure it is on the move, and should show as about 5 min late.
+    sim.run_until(Time::hm(8, 7));
+    let view = sim.positions().into_iter().find(|v| v.run == c105).unwrap();
+    assert!(matches!(view.location, Location::Section { .. }));
+    assert!(view.late_secs >= 4 * 60, "shows {} s late", view.late_secs);
+}
